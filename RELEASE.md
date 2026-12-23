@@ -2,8 +2,8 @@
 
 **English** | [简体中文](./RELEASE.zh-CN.md)
 
-Version: `[version]`  
-Date: `[date]`  
+Version: `v0.1.0`  
+Date: `2026-12-23`  
 Repository: <https://github.com/LinLVEO/ACS>  
 Prototype: <https://github.com/LinLVEO/FLINT_CHAN/tree/main/tools/ide>  
 Documentation: <https://linlveo.github.io/FLINT_CHAN/>
