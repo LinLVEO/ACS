@@ -1,5 +1,7 @@
 # ACS — Design and Thinking
 
+**English** | [简体中文](./DESIGN.zh-CN.md)
+
 This document explains why **AIagent Code Workbench (ACS)** exists, what its core abstractions are, and how the first prototype — the **FLC Native IDE** — maps onto them.
 
 ## 1. Starting point

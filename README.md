@@ -1,5 +1,7 @@
 # AIagent Code Workbench (ACS)
 
+**English** | [简体中文](./README.zh-CN.md)
+
 **An agent-native code workbench: headless by design, with external tools treated as processes and cleanup treated as part of the execution contract.**
 
 [![Status: experimental](https://img.shields.io/badge/status-experimental-f59e0b)](#status)
@@ -118,11 +120,14 @@ Known boundaries at this stage:
 ## Repository layout
 
 ```text
-README.md      This introduction
-DESIGN.md      Design rationale and detailed architecture
-RELEASE.md     Release copy / announcement draft
-assets/        Rendered Remotion demo stills
-remotion/      Remotion source for the stills
+README.md          This introduction (English, default)
+README.zh-CN.md    中文介绍
+DESIGN.md          Design rationale and detailed architecture (English)
+DESIGN.zh-CN.md    中文设计说明
+RELEASE.md         Release copy / announcement draft (English)
+RELEASE.zh-CN.md   中文发布文案
+assets/            Rendered Remotion demo stills
+remotion/          Remotion source for the stills
 ```
 
 The demo images were rendered with Remotion `4.0.551`. From `remotion/`:

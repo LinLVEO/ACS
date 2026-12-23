@@ -1,5 +1,7 @@
 # AIagent Code Workbench (ACS) — Release Copy
 
+**English** | [简体中文](./RELEASE.zh-CN.md)
+
 Version: `[version]`  
 Date: `[date]`  
 Repository: <https://github.com/LinLVEO/ACS>  
