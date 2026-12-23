@@ -1,2 +1,4 @@
 tmp/
 *.log
+remotion/node_modules/
+remotion/out/

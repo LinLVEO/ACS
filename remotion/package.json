@@ -1,0 +1,23 @@
+{
+  "name": "acs-demo-stills",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "render:hero": "remotion still src/index.ts Hero ../assets/01-hero.png --image-format=png --overwrite",
+    "render:workflow": "remotion still src/index.ts Workflow ../assets/02-workflow.png --image-format=png --overwrite",
+    "render:lifecycle": "remotion still src/index.ts Lifecycle ../assets/03-lifecycle.png --image-format=png --overwrite",
+    "render:design": "remotion still src/index.ts Design ../assets/04-design.png --image-format=png --overwrite",
+    "render:all": "npm run render:hero && npm run render:workflow && npm run render:lifecycle && npm run render:design"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.551",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.6.0"
+  }
+}

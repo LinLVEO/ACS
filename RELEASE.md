@@ -1,43 +1,51 @@
-# 发布信息草稿
+# AIagent Code Workbench (ACS) — Release Copy
 
-版本号：`[版本号]`  
-发布日期：`[日期]`  
-原型仓库：<https://github.com/LinLVEO/FLINT_CHAN/tree/main/tools/ide>  
-文档站：<https://linlveo.github.io/FLINT_CHAN/>
+Version: `[version]`  
+Date: `[date]`  
+Repository: <https://github.com/LinLVEO/ACS>  
+Prototype: <https://github.com/LinLVEO/FLINT_CHAN/tree/main/tools/ide>  
+Documentation: <https://linlveo.github.io/FLINT_CHAN/>
 
-## 标题
+## Headline
 
-FLINT_CHAN IDE 阶段发布：给 agent 用的无头 IDE 核心
+**AIagent Code Workbench (ACS) is a headless code workbench for agents. The first prototype is the FLC Native IDE.**
 
-## 正文
+## Release body
 
-FLINT_CHAN IDE 是 FLINT_CHAN 工具链里的 agent 原生 IDE 层。它不提供面向人类的图形界面，而是把编辑、运行、外部工具调用、产物追踪和收尾清理做成 agent 可以直接调用的接口。
+ACS is not a human IDE with an agent feature added later. It is a small execution contract around the things an agent already knows how to do: name files, connect steps, run tools, observe artifacts, and clean up.
 
-原型位于 FLINT_CHAN 仓库的 `tools/ide/`；本仓库负责介绍、设计说明和发布信息。文档站保留入口索引，不再把原型介绍混在语言与编译器文档里。
+The first prototype lives in the FLINT_CHAN repository as the **FLC Native IDE**. This repository contains the introduction, design rationale, demo images, and release copy for ACS.
 
-这次原型已经具备：
+The prototype now demonstrates:
 
-- 节点工作流：`file`、`edit`、`run`、`repository`；
-- 默认链路与命名链路；
-- `@key exec [--timeout ms | --unlimited] <tool> [args...]`；
-- 每次调用独立工作区，默认超时 600000 ms，支持不限时，超时退出码 124；
-- 工作区产物扫描，记录路径、大小、最后写入时间；
-- 超时产物保留，并写入 `timeout` 故障、来源和最后写入时间；
-- 工具提交 `behavior.json` 时，系统递归执行进程 `kill` 与文件 `delete` / `commit` / `keep`；
-- 工具未提交行为树时，系统生成 baseline 行为树；
-- 结束日志 `endlog.json` 记录调用详情、产物表和故障信息；
-- `@key behavior` 与编译链接入口统一到同一执行核心。
+- `file`, `edit`, `run`, and `repository` nodes;
+- default links and named chains;
+- `@key exec [--timeout ms | --unlimited] <tool> [args...]`;
+- a per-call workspace and process record;
+- a default 600000 ms deadline, an explicit timeout, and an unlimited mode;
+- timeout exit code `124`, process-tree termination, retained artifacts, and a `timeout` fault source;
+- workspace artifact scanning with path, size, and last write time;
+- tool-supplied `behavior.json` trees with recursive process `kill` and file `delete`, `commit`, and `keep` policies;
+- a system-generated baseline tree when the tool does not provide one;
+- `endlog.json` with call details, artifacts, and fault data;
+- one execution core behind `@key behavior`, the compile link tool, and `@key exec`.
 
-## 当前边界
+## Design stance
 
-- 仅支持 Windows x64；
-- 仍是实验性原型；
-- 每次调用的工作区默认保留，临时产物通过行为树 `delete` 策略清理；
-- 结束日志不包含工具 stdout/stderr 字段，输出仍走控制台；
-- 没有 CPU、内存、磁盘、网络和并发配额。
+- **Headless by design** — the primary interface is a graph and a command line, not a window.
+- **Tools are opaque** — a tool is a process; the workbench owns the lifecycle, not the tool's internal semantics.
+- **Cleanup is runtime behavior** — a behavior tree describes how a tool's processes and files are settled.
+- **Timeouts preserve evidence** — partial output stays on disk and is marked with its source and last write time.
+- **No hidden resource policy** — no CPU, memory, disk, network, or concurrency quotas are built into the core.
+- **Separate prototype and explanation** — the working prototype lives in FLINT_CHAN; this repository owns the introduction and design notes.
 
-## 入口
+## Quick links
 
-- 原型：<https://github.com/LinLVEO/FLINT_CHAN/tree/main/tools/ide>
-- 语言与编译器：<https://github.com/LinLVEO/FLINT_CHAN>
-- 文档站：<https://linlveo.github.io/FLINT_CHAN/>
+- [Introduction](./README.md)
+- [Design and thinking](./DESIGN.md)
+- [FLC Native IDE prototype](https://github.com/LinLVEO/FLINT_CHAN/tree/main/tools/ide)
+- [FLINT_CHAN documentation](https://linlveo.github.io/FLINT_CHAN/)
+
+## Known boundaries
+
+ACS is experimental. Windows x64 is the only target. The prototype is headless. Call workspaces are retained by default. `endlog.json` does not yet capture structured tool `stdout` and `stderr`. The full design notes are in [DESIGN.md](./DESIGN.md).

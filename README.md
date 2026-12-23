@@ -1,81 +1,151 @@
-# FLINT_CHAN IDE
+# AIagent Code Workbench (ACS)
 
-**面向 agent 的无头 IDE 核心。原型在 FLINT_CHAN 仓库，介绍、设计和发布说明放在这里。**
+**An agent-native code workbench: headless by design, with external tools treated as processes and cleanup treated as part of the execution contract.**
 
-> 当前阶段：实验性。仅支持 Windows x64。面向人类的图形 IDE 不在计划内，目标用户是 AI agent。
+[![Status: experimental](https://img.shields.io/badge/status-experimental-f59e0b)](#status)
+[![Platform: Windows x64](https://img.shields.io/badge/platform-Windows%20x64-0ea5e9)](#status)
+[![Prototype: FLC Native IDE](https://img.shields.io/badge/prototype-FLC%20Native%20IDE-8b5cf6)](https://github.com/LinLVEO/FLINT_CHAN/tree/main/tools/ide)
 
-## 一句话
+ACS is not a graphical IDE with an agent button bolted on. It is a small workbench layer that lets an agent name work, connect steps, run arbitrary tools, observe what those tools produced, and leave the workspace in a known state.
 
-FLINT_CHAN IDE 把“编辑、运行、工具调用、产物追踪、收尾清理”做成 agent 可以直接调用的系统能力，而不是给人点击的图形界面。
+This repository is the **introduction and design repository** for ACS. The first working prototype lives in the FLINT_CHAN repository as the **FLC Native IDE**.
 
-它不是另一个编辑器外壳：原型是 FLINT_CHAN 仓库里的 `tools/ide/`，直接复用 FLC 的节点、链路、运行时和执行层。
+![ACS — a code workbench built for agents](./assets/01-hero.png)
 
-## 原型在哪里
+## Why ACS exists
 
-原型、源码和可执行入口都在 FLC 仓库：
+An agent can already write code, call a compiler, launch a process, and inspect files. What it still needs is a stable boundary around those actions:
 
-- 源码：[`FLINT_CHAN/tools/ide/ide.fl`](https://github.com/LinLVEO/FLINT_CHAN/blob/main/tools/ide/ide.fl)
-- 目录：[`FLINT_CHAN/tools/ide/`](https://github.com/LinLVEO/FLINT_CHAN/tree/main/tools/ide)
-- 入口：`tools\ide\ide.cmd`
+- Which work items exist, and how are they connected?
+- Which directory does a tool run in?
+- What happens when the tool never returns?
+- Which files did it produce, and which of them are evidence versus temporary state?
+- How are child processes and intermediate files cleaned up after the call?
+- Where is the record of what happened?
 
-本仓库只跟踪介绍、设计说明和发布信息。原型代码与编译产物不在这里维护。
+ACS answers those questions with a small set of primitives. It deliberately avoids inventing a large new semantic layer: the model already understands files, edits, runs, repositories, links, processes, timeouts, artifacts, and logs. ACS gives those concepts a consistent execution contract.
 
-## 它是什么
+The long-form rationale and architecture are in [DESIGN.md](./DESIGN.md).
 
-无头 IDE 的核心单位是节点：
+## The first prototype: FLC Native IDE
 
-- `file`：工作区中的源文件或产物；
-- `edit`：编辑节点，保留草稿、提交和放弃的语义；
-- `run`：可执行产物或运行目标；
-- `repository`：仓库相关节点。
+The FLC Native IDE is the reference implementation of ACS. It lives in the FLINT_CHAN repository:
 
-节点通过链路连接，既可以组成默认链，也可以组成命名链。agent 不需要手工模拟点击，而是直接写节点、连链路、运行链路。
+- Prototype directory: [`FLINT_CHAN/tools/ide/`](https://github.com/LinLVEO/FLINT_CHAN/tree/main/tools/ide)
+- Main implementation: [`tools/ide/ide.fl`](https://github.com/LinLVEO/FLINT_CHAN/blob/main/tools/ide/ide.fl)
+- Launcher: [`tools/ide/ide.cmd`](https://github.com/LinLVEO/FLINT_CHAN/blob/main/tools/ide/ide.cmd)
 
-## 工具执行
+The prototype uses the FLC compiler, runtime, behavior derivation, and native validation tooling as real workloads. It is intentionally not a mock UI: the node graph drives actual compile and run operations.
 
-外部工具不是 IDE 的“插件语义”，而是系统管理的外部进程：
+![FLC Native IDE — node graph and actual behavior run](./assets/02-workflow.png)
+
+A representative node chain:
 
 ```text
-@key exec [--timeout ms | --unlimited] <tool> [args...]
+k010 = file path="tmp\ide\edit-run-src.fl"
+k011 = edit file="@k010"
+k012 = run target="tmp\ide\edit-run-out.exe"
+
+conti: @k010 <-> @k011 as l010
+conti: @k011 <- @tool:flc:compile -> @k012 as l011
+chain = l010, l011
 ```
 
-系统负责：
+The model names the work, the chain expresses the order, and the workbench executes it:
 
-- 为每次调用建立独立工作区；
-- 启动工具并记录 PID、命令、工作目录和退出码；
-- 默认超时 `600000 ms`，支持 `--unlimited`；
-- 超时后终止整棵进程树，退出码 `124`；
-- 扫描工作区，生成产物表；
-- 保留超时产物，并记录故障来源和最后写入时间；
-- 写入 `behavior.json` 和 `endlog.json`。
+```text
+@k010 behavior classify "-5"
+@k010 exec --timeout 300 cmd.exe /c "echo partial > partial.txt & ping -n 6 127.0.0.1 > nul"
+```
 
-工具可以提交自己的 `behavior.json`，让系统递归执行收尾策略：
+Observed results from the prototype:
 
-- 进程节点：`kill`；
-- 文件节点：`delete`、`commit`、`keep`。
+- `@k010 behavior classify "-5"` produced `CALL 1 classify`, `entry x=-5`, `return=-1`, `EXIT_CODE 0`.
+- The edit → compile → run chain compiled successfully and the target program returned exit code `9`.
+- A 300 ms timeout terminated the process tree, returned `124`, retained `partial.txt`, and recorded a `timeout` fault with its source.
+- A tool-supplied `behavior.json` removed `del.txt`, committed `com.txt`, and kept `keep.txt`.
+- A tool-supplied process child node with `after: kill` terminated the child process tree.
 
-工具没有提交行为树时，系统生成 baseline 树。
+## Design at a glance
 
-## 为什么单独一个仓库
+![ACS design stance](./assets/04-design.png)
 
-FLINT_CHAN 仓库负责语言、编译器、标准库、校验链和 IDE 原型；这个仓库负责把 IDE 的定位、使用方式和发布信息讲清楚。
+ACS separates three concerns:
 
-原型留在 FLC 仓库，介绍独立成仓，文档站只保留索引入口。这样两边各自更新，不再把“语言仓库”和“IDE 介绍”混成一份文档。
+1. **Node layer** — `file`, `edit`, `run`, `repository`, connected by links and chains. This is where the agent expresses intent.
+2. **Execution kernel** — a per-call workspace, process launch, timeout enforcement, process-tree termination, artifact scanning, and logging. This is where the system owns the boundary.
+3. **Tool contract** — a tool may provide `behavior.json` to describe how its process and files should be settled after the run; the workbench writes `endlog.json` as the observed record.
 
-## 当前边界
+The kernel does not parse compiler semantics and does not need to know what a `file` node means to a particular tool. A tool is a process. Its lifecycle is the system's concern; its interpretation belongs to the tool.
 
-- 仅支持 Windows x64；
-- 无头 IDE 仍是实验性原型；
-- 每次调用的工作区默认保留，临时产物由行为树的 `delete` 策略清理；
-- 结束日志记录调用、产物和故障信息，工具 stdout/stderr 仍直接走控制台；
-- 没有加入 CPU、内存、磁盘、网络或并发配额；自搭工作流优先保持自由组合。
+![Tool lifecycle — opaque tool, owned lifecycle](./assets/03-lifecycle.png)
 
-## 相关入口
+## Tool lifecycle
 
-- 语言与编译器仓库：[LinLVEO/FLINT_CHAN](https://github.com/LinLVEO/FLINT_CHAN)
-- 文档站：[FLINT_CHAN 文档](https://linlveo.github.io/FLINT_CHAN/)
-- 本仓库：[LinLVEO/FLINT_CHAN_IDE](https://github.com/LinLVEO/FLINT_CHAN_IDE)
+Every call gets its own workspace. The call is recorded with:
 
-## 许可
+- command, arguments, working directory, and root PID;
+- start time, end time, elapsed time, and exit code;
+- a declared runtime or the default `600000 ms` limit;
+- `--unlimited` when no deadline is wanted;
+- artifacts with `path`, `size`, and `last_write_at`;
+- a `timeout` fault when the deadline is exceeded.
 
-介绍文档采用 CC BY 4.0；原型代码的许可与 FLINT_CHAN 仓库保持一致（源码 MIT）。
+On timeout, the system terminates the process tree (`taskkill /T /F`), returns `124`, keeps partial artifacts, and records the source of the failure. It does not declare an artifact "incomplete": it records the observed state instead.
+
+A tool can publish `behavior.json` in its workspace. The tree is processed recursively, children first:
+
+- `process` + `after: kill` terminates that process tree;
+- `file` + `after: delete` removes the file or directory;
+- `file` + `after: commit` copies the file into the per-call repository area;
+- `file` + `after: keep` leaves it in place.
+
+If no tool-provided tree exists, the system writes a baseline tree. `endlog.json` records the call details, artifact table, and fault source.
+
+## Status
+
+ACS is an experimental prototype, not a finished product.
+
+Known boundaries at this stage:
+
+- Windows x64 is the only target.
+- The FLC Native IDE is a headless prototype; a human-facing graphical IDE is not planned.
+- Per-call workspaces are retained by default. Temporary artifacts are removed through behavior-tree policies.
+- `endlog.json` records call, artifact, and fault data; tool `stdout` and `stderr` currently inherit the console and are not included as structured endlog fields.
+- There are no CPU, memory, disk, network, or concurrency quotas. The workbench prioritizes composability for agent workflows over built-in governance.
+- `tools/` contains the prototype; this repository owns the introduction and design notes. The prototype repository remains the source of truth for behavior.
+
+## Repository layout
+
+```text
+README.md      This introduction
+DESIGN.md      Design rationale and detailed architecture
+RELEASE.md     Release copy / announcement draft
+assets/        Rendered Remotion demo stills
+remotion/      Remotion source for the stills
+```
+
+The demo images were rendered with Remotion `4.0.551`. From `remotion/`:
+
+```powershell
+npm install
+npm run render:all
+```
+
+That writes:
+
+- `assets/01-hero.png`
+- `assets/02-workflow.png`
+- `assets/03-lifecycle.png`
+- `assets/04-design.png`
+
+## Related links
+
+- [FLINT_CHAN — the language and compiler repository](https://github.com/LinLVEO/FLINT_CHAN)
+- [FLC Native IDE prototype](https://github.com/LinLVEO/FLINT_CHAN/tree/main/tools/ide)
+- [FLINT_CHAN documentation site](https://linlveo.github.io/FLINT_CHAN/)
+- [This repository](https://github.com/LinLVEO/ACS)
+
+## License
+
+Documentation in this repository is licensed under CC BY 4.0. Prototype code follows the license of the FLINT_CHAN repository (source MIT).
